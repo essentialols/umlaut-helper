@@ -29,6 +29,8 @@ This is a single-purpose utility, not a general remapping framework. It has no a
 
 Option, Control, Command, and other modifiers are otherwise passed through by the helper.
 
+Because the key now sends F18 and the helper swallows every F18 event, Caps Lock no longer toggles capitals while this is installed.
+
 ## Important install-state caveats
 
 ### Existing `hidutil` mappings are overwritten
@@ -77,13 +79,15 @@ Then grant Accessibility permission:
 
 The LaunchAgent is configured with `KeepAlive`, so the helper is restarted after it exits.
 
+The helper's stderr goes to `/tmp/umlaut-helper.log`. If the event tap cannot be created (usually because Accessibility permission is missing), the helper writes an error there and exits with status 1, and `KeepAlive` starts it again.
+
 ## Uninstallation
 
 ```bash
 ./uninstall.sh
 ```
 
-The script unloads both LaunchAgents, removes their property-list files, and sets `UserKeyMapping` to `[]`.
+The script unloads both LaunchAgents, removes their property-list files, and sets `UserKeyMapping` to `[]`. It does not delete the compiled `umlaut-helper` binary in the checkout or `/tmp/umlaut-helper.log`, and it does not remove the Accessibility entry.
 
 Again, if you had unrelated `hidutil` mappings before installing this project, that command does **not** reconstruct them; reapply your saved mapping afterward.
 
@@ -94,6 +98,7 @@ Again, if you had unrelated `hidutil` mappings before installing this project, t
 | `umlaut-helper.swift` | Event-tap implementation and character map |
 | `install.sh` | Compiles the binary, installs the Caps Lock to F18 mapping, and writes/loads both LaunchAgents |
 | `uninstall.sh` | Unloads/removes the LaunchAgents and clears `UserKeyMapping` |
+| `umlaut-helper` | Compiled binary written by `install.sh`; ignored by Git |
 | `LICENSE` | MIT license |
 
 ## Customizing the character map
@@ -151,7 +156,7 @@ F-key virtual codes: F13=105, F14=107, F15=113, F16=106, F17=64, F18=79, F19=80,
 
 ## More complex remaps
 
-Event handling lives in the `callback` closure assigned to `CGEventTapCallBack`. For multi-character sequences, dead-key behavior or extra layers, extend that callback and keep any state beside the existing `capsHeld` / `usedAsModifier` state. If you add another remapped modifier layer, use a distinct destination key, track its held state separately, and keep the `hidutil` mappings, virtual key codes and event-tap logic in sync.
+Event handling lives in the `callback` closure assigned to `CGEventTapCallBack`. For multi-character sequences, dead-key behavior or extra layers, extend that callback and keep any state beside the existing `capsHeld` state. If you add another remapped modifier layer, use a distinct destination key, track its held state separately, and keep the `hidutil` mappings, virtual key codes and event-tap logic in sync.
 
 ## Comparison with a full remapping tool
 
